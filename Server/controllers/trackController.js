@@ -139,7 +139,7 @@ export const addQuickAdd = asyncHandler(async (req, res) => {
             id: result.insertId,
             user_id: userId,
             quick_desc: cleanQuickDesc,
-            quick_price: Number(element_price),
+            quick_price: Number(quick_price),
             quick_type,
             date: new Date(),
         }
@@ -285,7 +285,7 @@ export const updateQuickAdd = asyncHandler(async (req, res) => {
         data: {
             quick_id,
             quick_desc: cleanQuickDesc,
-            quick_price: Number(element_price),
+            quick_price: Number(quick_price),
             quick_type,
             date: new Date(),
         }
