@@ -68,10 +68,27 @@ export const register = asyncHandler(async (req, res) => {
     const saltRounds = 10;
     const hashedPassword = await hashPassword(user_password, saltRounds);
 
-    const [result] = await pool.query(
-        "INSERT INTO trackost_users (user_fullname, user_email, user_password_hash) VALUES (?, ?, ?)",
-        [cleanFullName, cleanEmail, hashedPassword]
-    );
+    let result;
+
+    try {
+
+        const [insertResult] = await pool.query(
+            "INSERT INTO trackost_users (user_fullname, user_email, user_password_hash) VALUES (?, ?, ?)",
+            [cleanFullName, cleanEmail, hashedPassword]
+        );
+
+        result = insertResult;
+
+    } catch (err) {
+
+        if (err.code === "ER_DUP_ENTRY") {
+            return res.status(409).json("Email Already Exist");
+        }
+
+        throw err;
+
+
+    }
 
     const token = jwt.sign(
         { id: result.insertId },
