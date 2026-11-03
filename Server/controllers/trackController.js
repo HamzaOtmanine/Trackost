@@ -1,5 +1,6 @@
-import { pool } from "../config/db.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
+
+export function createTrackController(pool) {
 
 // VALIDATION
 const allowedTypes = ["expense", "income"];
@@ -33,7 +34,7 @@ function isValidId(id) {
 }
 
 //GET
-export const getTotalExpense = asyncHandler(async (req, res) => {
+const getTotalExpense = asyncHandler(async (req, res) => {
     const userId = req.user.id;
 
     const [rows] = await pool.query("SELECT SUM(element_price) AS total FROM trackost_elements WHERE user_id = ? AND element_type = ?",
@@ -42,7 +43,7 @@ export const getTotalExpense = asyncHandler(async (req, res) => {
 
     res.status(200).json({ total });
 });    
-export const getTotalIncome = asyncHandler(async (req, res) => {
+const getTotalIncome = asyncHandler(async (req, res) => {
     const userId = req.user.id;
 
     const [rows] = await pool.query("SELECT SUM(element_price) AS total FROM trackost_elements WHERE user_id = ? AND element_type = ?",
@@ -51,14 +52,14 @@ export const getTotalIncome = asyncHandler(async (req, res) => {
 
     res.status(200).json({ total });
 });
-export const getAllElements = asyncHandler(async (req, res) => {
+const getAllElements = asyncHandler(async (req, res) => {
     const userId = req.user.id;
 
     const [rows] = await pool.query("SELECT * FROM trackost_elements WHERE user_id = ?", [userId]);
 
     res.status(200).json({ rows });
 })
-export const getQuickAddList = asyncHandler(async (req, res) => {
+const getQuickAddList = asyncHandler(async (req, res) => {
     const userId = req.user.id;
 
     const [rows] = await pool.query("SELECT * FROM trackost_quicks WHERE user_id = ?", [userId]);
@@ -67,7 +68,7 @@ export const getQuickAddList = asyncHandler(async (req, res) => {
 });
 
 //POST
-export const addElement = asyncHandler(async (req, res) => {
+const addElement = asyncHandler(async (req, res) => {
     if (!isPlainObject(req.body)) {
         return res.status(400).json("Request body must be a JSON object.");
     }
@@ -105,7 +106,7 @@ export const addElement = asyncHandler(async (req, res) => {
         }
     });
 });
-export const addQuickAdd = asyncHandler(async (req, res) => {
+const addQuickAdd = asyncHandler(async (req, res) => {
     if (!isPlainObject(req.body)) {
         return res.status(400).json("Request body must be a JSON object.");
     }
@@ -147,7 +148,7 @@ export const addQuickAdd = asyncHandler(async (req, res) => {
 });
 
 // DELETE
-export const deleteElement = asyncHandler(async (req, res) => {
+const deleteElement = asyncHandler(async (req, res) => {
     if (!isPlainObject(req.body)) {
         return res.status(400).json("Request body must be a JSON object.");
     }
@@ -170,7 +171,7 @@ export const deleteElement = asyncHandler(async (req, res) => {
 
     return res.sendStatus(204);
 });
-export const deleteQuickAdd = asyncHandler(async (req, res) => {
+const deleteQuickAdd = asyncHandler(async (req, res) => {
     if (!isPlainObject(req.body)) {
         return res.status(400).json("Request body must be a JSON object.");
     }
@@ -195,7 +196,7 @@ export const deleteQuickAdd = asyncHandler(async (req, res) => {
 });
 
 // PUT
-export const updateElement = asyncHandler(async (req, res) => {
+const updateElement = asyncHandler(async (req, res) => {
     if (!isPlainObject(req.body)) {
         return res.status(400).json("Request body must be a JSON object.");
     }
@@ -243,7 +244,7 @@ export const updateElement = asyncHandler(async (req, res) => {
         }
     });
 });
-export const updateQuickAdd = asyncHandler(async (req, res) => {
+const updateQuickAdd = asyncHandler(async (req, res) => {
     if (!isPlainObject(req.body)) {
         return res.status(400).json("Request body must be a JSON object.");
     }
@@ -291,3 +292,18 @@ export const updateQuickAdd = asyncHandler(async (req, res) => {
         }
     });
 });
+
+return {
+    getTotalExpense,
+    getTotalIncome,
+    getAllElements,
+    getQuickAddList,
+    addElement,
+    addQuickAdd,
+    deleteElement,
+    deleteQuickAdd,
+    updateElement,
+    updateQuickAdd
+};
+
+};

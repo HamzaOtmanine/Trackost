@@ -1,10 +1,19 @@
 import { Router } from "express";
-import { register, login } from "../controllers/authController.js";
+import { createAuthController } from "../controllers/authController.js";
 import { loginLimiter, signupLimiter } from "../middleware/authLimiters.js";
 
-const router = Router();
+export function createAuthRoute(pool) {
 
-router.post("/signup", signupLimiter, register);
-router.post("/login", loginLimiter, login);
+    const router = Router();
 
-export default router;
+    const {
+        login,
+        register
+    } = createAuthController(pool);
+
+    router.post("/signup", signupLimiter, register);
+    router.post("/login", loginLimiter, login);
+
+    return router;
+
+}

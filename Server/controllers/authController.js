@@ -1,4 +1,3 @@
-import { pool } from "../config/db.js";
 import bcrypt from "bcrypt";
 import validator from "validator";
 import { asyncHandler } from "../middleware/asyncHandler.js";
@@ -31,8 +30,10 @@ async function comparePassword (password, hashedPassword) {
     return await bcrypt.compare(password, hashedPassword);
 };
 
+
+export function createAuthController(pool) {
 // REGISTER
-export const register = asyncHandler(async (req, res) => {
+const register = asyncHandler(async (req, res) => {
     if (!isPlainObject(req.body)) {
         return res.status(400).json("Request body must be a JSON object.");
     }
@@ -107,7 +108,7 @@ export const register = asyncHandler(async (req, res) => {
 
 // LOGIN
 
-export const login = asyncHandler(async (req, res) => {
+const login = asyncHandler(async (req, res) => {
     if (!isPlainObject(req.body)) {
         return res.status(400).json("Request body must be a JSON object.");
     }
@@ -159,3 +160,10 @@ export const login = asyncHandler(async (req, res) => {
         token
     });
 });
+
+return {
+    register,
+    login
+};
+
+};
