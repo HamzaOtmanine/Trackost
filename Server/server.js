@@ -8,6 +8,7 @@ import authRoute from "./routes/authRoute.js";
 // import deptsRoute from "./routes/deptsRoute.js";
 // import profileRoute from "./routes/profileRoute.js";
 
+import { pool } from "./config/db.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { logger } from "./middleware/logger.js";
 import { requireJsonContentType } from "./middleware/requireJsonContentType.js";
@@ -31,6 +32,7 @@ app.use(cors({
     origin: ["http://localhost:5173", "http://localhost:6007"],
     credentials: true
 }));
+
 app.use(express.json());
 app.use(logger);
 app.use(requireJsonContentType);
@@ -48,8 +50,28 @@ app.use((req, res) => {
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`server is running on port ${PORT}`));
 
+async function startServer() {
+    try {
+        const connection = await pool.getConnection();
 
+        connection.release();
+    } catch (err) {
+        console.error(
+            "Unable to connect to MySQL. Check that MySQL is running and the database configuration is correct."
+        );
 
+        if (err.code) {
+            console.error(`Database error code: ${err.code}`);
+        }
 
+        process.exitCode = 1;
+        return;
+    }
+
+    app.listen(PORT, () => {
+        console.log(`server is running on port ${PORT}`);
+    });
+}
+
+startServer();
