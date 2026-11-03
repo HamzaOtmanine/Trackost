@@ -4,95 +4,134 @@ import validator from "validator";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import jwt from "jsonwebtoken";
 
+// VALIDATION
+function isPlainObject(value) {
+    return (
+        value !== null &&
+        typeof value === "object" &&
+        !Array.isArray(value) &&
+        (
+            Object.getPrototypeOf(value) === Object.prototype ||
+            Object.getPrototypeOf(value) === null
+        )
+    );
+}
+
+
+// PASSWORD FUNCTIONS
 async function hashPassword (password, saltRounds) {
     const hash = await bcrypt.hash(password, saltRounds);
     return hash;
 };
+async function comparePassword (password, hashedPassword) {
+    return await bcrypt.compare(password, hashedPassword);
+};
+
+// REGISTER
 export const register = asyncHandler(async (req, res) => {
-    const {user_email, user_fullname, user_password} = req.body;
-     
-    if (!user_fullname || typeof(user_fullname.trim()) !== "string") {
+    if (!isPlainObject(req.body)) {
+        return res.status(400).json("Request body must be a JSON object.");
+    }
+
+    const { user_email, user_fullname, user_password } = req.body;
+
+    if (typeof user_fullname !== "string" || user_fullname.trim().length === 0) {
         return res.status(400).json("Please provide Proper Fullname");
-    };
-    if (!user_password) {
+    }
+
+    if (typeof user_password !== "string" || user_password.length === 0) {
         return res.status(400).json("Please provide a Password");
-    };
-    if (!user_email || typeof(user_email.trim()) !== "string") {
+    }
+
+    if (typeof user_email !== "string" || user_email.trim().length === 0) {
         return res.status(400).json("Please provide Proper Email");
-    };
+    }
 
     const cleanFullName = user_fullname.trim();
-    const cleanEmail = user_email.trim().toLowerCase(); 
-    
-    if (!validator.isEmail(cleanEmail)) {
-    return res.status(400).json("Please provide Proper Email");
-    };
+    const cleanEmail = user_email.trim().toLowerCase();
 
-    const [rows] = await pool.query("SELECT * FROM trackost_users WHERE user_email = ?", [cleanEmail]);
+    if (!validator.isEmail(cleanEmail)) {
+        return res.status(400).json("Please provide Proper Email");
+    }
+
+    const [rows] = await pool.query(
+        "SELECT * FROM trackost_users WHERE user_email = ?",
+        [cleanEmail]
+    );
+
     if (rows.length > 0) {
         return res.status(409).json("Email Already Exist");
-    };
- 
+    }
+
     const saltRounds = 10;
     const hashedPassword = await hashPassword(user_password, saltRounds);
 
-    const [result] = await pool.query("INSERT INTO trackost_users (user_fullname, user_email, user_password_hash) VALUES (?, ?, ?)",
+    const [result] = await pool.query(
+        "INSERT INTO trackost_users (user_fullname, user_email, user_password_hash) VALUES (?, ?, ?)",
         [cleanFullName, cleanEmail, hashedPassword]
     );
 
     const token = jwt.sign(
-    { id: result.insertId },
-    process.env.JWT_SECRET,
-    { expiresIn: "1h" }
-);
+        { id: result.insertId },
+        process.env.JWT_SECRET,
+        { expiresIn: "1h" }
+    );
 
     res.status(201).json({
         message: "Registration successful",
         token
-    }); 
+    });
 });
 
 
-//---------------------------------------------------------------------------
-
-
-async function comparePassword (password, hashedPassword) {
-    return await bcrypt.compare(password, hashedPassword);
-};
+// LOGIN
 export const login = asyncHandler(async (req, res) => {
+    if (!isPlainObject(req.body)) {
+        return res.status(400).json("Request body must be a JSON object.");
+    }
+
     const { user_email, user_password } = req.body;
 
-    if (!user_password) {
+    if (typeof user_password !== "string" || user_password.length === 0) {
         return res.status(400).json("Please provide a Password");
-    };
-    if (!user_email || typeof(user_email.trim()) !== "string") {
+    }
+
+    if (typeof user_email !== "string" || user_email.trim().length === 0) {
         return res.status(400).json("Please provide Proper Email");
-    };
+    }
 
-    const cleanEmail = user_email.trim().toLowerCase(); 
-    
+    const cleanEmail = user_email.trim().toLowerCase();
+
     if (!validator.isEmail(cleanEmail)) {
-    return res.status(400).json("Please provide Proper Email");
-    };
+        return res.status(400).json("Please provide Proper Email");
+    }
 
-    const [rows] = await pool.query("SELECT * FROM trackost_users WHERE user_email = ?", [cleanEmail]);
+    const [rows] = await pool.query(
+        "SELECT * FROM trackost_users WHERE user_email = ?",
+        [cleanEmail]
+    );
+
     if (rows.length === 0) {
         return res.status(404).json("User NOT Found");
-    };
+    }
 
-    const isPasswordValide = await comparePassword(user_password, rows[0].user_password_hash);
+    const isPasswordValide = await comparePassword(
+        user_password,
+        rows[0].user_password_hash
+    );
+
     if (!isPasswordValide) {
         return res.status(401).json("Wrong Password");
     }
 
     const token = jwt.sign(
-        {id: rows[0].user_id},
+        { id: rows[0].user_id },
         process.env.JWT_SECRET,
         { expiresIn: "3h" }
     );
 
     res.status(200).json({
-    message: "Login successful",
-    token
+        message: "Login successful",
+        token
+    });
 });
-});    
