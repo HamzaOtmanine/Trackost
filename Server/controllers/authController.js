@@ -4,6 +4,8 @@ import validator from "validator";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import jwt from "jsonwebtoken";
 
+const dummyPasswordHash = await bcrypt.hash("trackost-dummy-password", 10);
+
 // VALIDATION
 function isPlainObject(value) {
     return (
@@ -85,6 +87,7 @@ export const register = asyncHandler(async (req, res) => {
 
 
 // LOGIN
+
 export const login = asyncHandler(async (req, res) => {
     if (!isPlainObject(req.body)) {
         return res.status(400).json("Request body must be a JSON object.");
@@ -111,21 +114,23 @@ export const login = asyncHandler(async (req, res) => {
         [cleanEmail]
     );
 
-    if (rows.length === 0) {
-        return res.status(404).json("User NOT Found");
-    }
+    const user = rows[0];
+
+    const passwordHash = user
+        ? user.user_password_hash
+        : dummyPasswordHash;
 
     const isPasswordValide = await comparePassword(
         user_password,
-        rows[0].user_password_hash
+        passwordHash
     );
 
-    if (!isPasswordValide) {
-        return res.status(401).json("Wrong Password");
+    if (!user || !isPasswordValide) {
+        return res.status(401).json("Invalid email or password.");
     }
 
     const token = jwt.sign(
-        { id: rows[0].user_id },
+        { id: user.user_id },
         process.env.JWT_SECRET,
         { expiresIn: "3h" }
     );
