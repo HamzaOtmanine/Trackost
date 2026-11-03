@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import "dotenv/config";
 
 import trackRoute from "./routes/trackRoute.js";
 import authRoute from "./routes/authRoute.js";
@@ -10,6 +11,19 @@ import authRoute from "./routes/authRoute.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { logger } from "./middleware/logger.js";
 import { requireJsonContentType } from "./middleware/requireJsonContentType.js";
+
+const jwtSecret = process.env.JWT_SECRET;
+
+if (
+    !jwtSecret ||
+    jwtSecret.trim().length < 32 ||
+    jwtSecret.trim().toLowerCase() === "replace_with_a_long_random_secret"
+) {
+    console.error(
+        "Invalid JWT_SECRET. Please configure a private, randomly generated secret of at least 32 characters."
+    );
+    process.exit(1);
+}
 
 const app = express();
 
