@@ -28,8 +28,17 @@ if (
 
 const app = express();
 
+const localOrigins = [
+    "http://localhost:5173",
+    "http://localhost:6007"
+];
+
+const allowedOrigins = process.env.NODE_ENV === "production"
+    ? [process.env.CLIENT_ORIGIN].filter(Boolean)
+    : localOrigins;
+
 app.use(cors({
-    origin: ["http://localhost:5173", "http://localhost:6007"],
+    origin: allowedOrigins,
     credentials: true
 }));
 
