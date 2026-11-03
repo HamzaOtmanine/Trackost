@@ -19,6 +19,8 @@ function isPlainObject(value) {
     );
 }
 
+// TOKEN TIME
+const tokenExpiration = "3h";
 
 // PASSWORD FUNCTIONS
 async function hashPassword (password, saltRounds) {
@@ -93,7 +95,7 @@ export const register = asyncHandler(async (req, res) => {
     const token = jwt.sign(
         { id: result.insertId },
         process.env.JWT_SECRET,
-        { expiresIn: "1h" }
+        { expiresIn: "tokenExpiration" }
     );
 
     res.status(201).json({
@@ -149,7 +151,7 @@ export const login = asyncHandler(async (req, res) => {
     const token = jwt.sign(
         { id: user.user_id },
         process.env.JWT_SECRET,
-        { expiresIn: "3h" }
+        { expiresIn: "tokenExpiration" }
     );
 
     res.status(200).json({
