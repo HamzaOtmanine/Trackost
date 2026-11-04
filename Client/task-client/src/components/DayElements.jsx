@@ -51,10 +51,20 @@ function DayElements({ refresh, setRefresh, setEditingElement  }) {
     async function handleSave(savedElement) {
         const token = localStorage.getItem("token");
 
+        const price = Number(savedElement.element_price);
+
+        if (
+            savedElement.element_price == null ||
+            String(savedElement.element_price).trim() === "" ||
+            !Number.isFinite(price)
+        ) {
+            throw new Error("Invalid element price.");
+        }
+
         const addedQuick = {
             quick_type: savedElement.element_type,
             quick_desc: savedElement.element_desc,
-            quick_price: savedElement.element_price
+            quick_price: price
         }
 
         const response = await fetch("http://localhost:3000/track/quicks", {

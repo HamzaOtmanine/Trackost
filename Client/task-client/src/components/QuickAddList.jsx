@@ -54,10 +54,20 @@ function QuickAddList({ refresh, setRefresh }) {
     async function handleAdd(addedQuick) {
         const token = localStorage.getItem("token");
 
+        const price = Number(addedQuick.quick_price);
+
+        if (
+            addedQuick.quick_price == null ||
+            String(addedQuick.quick_price).trim() === "" ||
+            !Number.isFinite(price)
+        ) {
+            throw new Error("Invalid quick price.");
+        }
+
         const addedElement = {
             element_type: addedQuick.quick_type,
             element_desc: addedQuick.quick_desc,
-            element_price:  addedQuick.quick_price
+            element_price: price
         }
 
         const response = await fetch("http://localhost:3000/track/elements", {
