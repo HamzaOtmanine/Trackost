@@ -1,58 +1,42 @@
 import { useEffect, useState } from "react";
-
+import { apiRequest } from "../api/api";
 
 function QuickAddList({ refresh, setRefresh }) {
 
     const [quicks, setQuicks] = useState([])
 
     useEffect(() => {
-        const token = localStorage.getItem("token");
+        const controller = new AbortController();
 
-        fetch("http://localhost:3000/track/quicks", {
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        })
-        .then(async res => {
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data.error || "Failed to fetch quicks");
-            }
-
-            return data;
+        apiRequest("/track/quicks", {
+            authenticated: true,
+            signal: controller.signal
         })
         .then(data => {
             setQuicks(data.rows || []);
         })
-        .catch((err) => console.error(err.message));
+        .catch(error => {
+            if (error.name !== "AbortError") {
+                console.error(error.message);
+            }
+        });
+
+        return () => controller.abort();
     }, [refresh]);
 
     async function handleDelete(deletedQuick) {
-        const token = localStorage.getItem("token");
-
-        const response = await fetch("http://localhost:3000/track/quicks", {
+        await apiRequest("/track/quicks", {
             method: "DELETE",
-            headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({quick_id: deletedQuick.quick_id})
+            authenticated: true,
+            body: {
+                quick_id: deletedQuick.quick_id
+            }
         });
-
-        if (!response.ok) {
-            const data = await response.json();
-            // throw new Error(data.error || data.message || "Failed to Delete quick");
-            console.log("Server response:", data);
-            return;
-
-        }    
 
         setRefresh(prev => prev + 1);
     }
 
     async function handleAdd(addedQuick) {
-        const token = localStorage.getItem("token");
 
         const price = Number(addedQuick.quick_price);
 
@@ -70,19 +54,11 @@ function QuickAddList({ refresh, setRefresh }) {
             element_price: price
         }
 
-        const response = await fetch("http://localhost:3000/track/elements", {
+        await apiRequest("/track/elements", {
             method: "POST",
-            headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(addedElement)    
+            authenticated: true,
+            body: addedElement
         });
-
-        if (!response.ok) {
-            const data = await response.json();
-            throw new Error(data.error || data.message || "Failed to Add Element from Quick");
-        }    
 
         setRefresh(prev => prev + 1);
     }

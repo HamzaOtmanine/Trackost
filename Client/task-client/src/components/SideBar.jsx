@@ -1,48 +1,43 @@
 import { useEffect } from "react";
 import { useState } from "react";
+import { apiRequest } from "../api/api";
 
 function SideBar({ refresh }) {
     const [totalExpense, setTotalExpense] = useState(0);
     const [totalIncome, setTotalIncome] = useState(0);
 
+    
     useEffect(() => {
-        const token = localStorage.getItem("token");
+        const controller = new AbortController();
 
-        fetch("http://localhost:3000/track/totals/expense", {
-            headers: {
-                Authorization: `Bearer ${token}`
+        async function loadTotals() {
+            try {
+                const [expenseData, incomeData] = await Promise.all([
+                    apiRequest("/track/totals/expense", {
+                        authenticated: true,
+                        signal: controller.signal
+                    }),
+
+                    apiRequest("/track/totals/income", {
+                        authenticated: true,
+                        signal: controller.signal
+                    })
+                ]);
+
+                setTotalExpense(expenseData.total);
+                setTotalIncome(incomeData.total);
+            } catch (error) {
+                if (error.name !== "AbortError") {
+                    console.error(error.message);
+                }
             }
-        })
-        .then(async res => {
-            const data = await res.json();
+        }
 
-            if (!res.ok) {
-                throw new Error(data.error || "Failed to get total expense");
-            }
+        loadTotals();
 
-            return data;
-        })
-        .then(data => {
-            setTotalExpense(data.total)
-        });
-        fetch("http://localhost:3000/track/totals/income", {
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        })
-        .then(async res => {
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data.error || "Failed to get total expense");
-            }
-
-            return data;
-        })
-        .then(data => {
-            setTotalIncome(data.total)
-        });
+        return () => controller.abort();
     }, [refresh]);
+
 
     return (
         <div>

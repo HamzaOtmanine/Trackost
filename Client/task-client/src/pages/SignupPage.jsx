@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
+import { apiRequest } from "../api/api";
 
 function SignupPage(){
 
@@ -22,25 +22,22 @@ function SignupPage(){
             user_fullname: userFullname
         }
         
-        const response = await fetch("http://localhost:3000/auth/signup",
-            {
+        try {
+            const data = await apiRequest("/auth/signup", {
                 method: "POST",
-                headers: {
-                "Content-Type": "application/json"
-                },
-                body: JSON.stringify(userData)
+                body: userData
+            });
+
+            if (!data?.token) {
+                throw new Error("The server did not return an authentication token.");
             }
-        );
 
-        const data = await response.json();
+            localStorage.setItem("token", data.token);
+            navigate("/track");
 
-        if (!response.ok) {
-            setError(data);
-            return
+        } catch (error) {
+            setError(error.message || "Registration failed.");
         }
-
-        localStorage.setItem("token", data.token);
-        navigate("/track");
     }
 
     return (

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useRef } from "react";
+import { apiRequest } from "../api/api";
 
 function ElementFrom({ setRefresh, editingElement, setEditingElement     }) {
     const [elementType, setElementType] = useState(editingElement?.element_type || "expense");
@@ -8,72 +9,36 @@ function ElementFrom({ setRefresh, editingElement, setEditingElement     }) {
 
     const descRef = useRef(null);
 
-    async function handleSubmit(e) {     
-        e.preventDefault();
     
-        const token = localStorage.getItem("token");
+async function handleSubmit(e) {
+    e.preventDefault();
 
-        if (editingElement) {
+    const element = {
+        ...(editingElement && {
+            element_id: editingElement.element_id
+        }),
+        element_type: elementType,
+        element_desc: elementDesc,
+        element_price: Number(elementPrice)
+    };
 
-            const element = {
-                element_id: editingElement.element_id,
-                element_type: elementType,
-                element_desc: elementDesc,
-                element_price: Number(elementPrice)
-            };
+    await apiRequest("/track/elements", {
+        method: editingElement ? "PUT" : "POST",
+        authenticated: true,
+        body: element
+    });
 
-            const response = await fetch("http://localhost:3000/track/elements", {
-                method: "PUT",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(element)
-            });
+    setRefresh(prev => prev + 1);
 
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || data.message || "Failed to Update element");
-            }    
-        } else {
-
-            const element = {   
-                element_type: elementType,
-                element_desc: elementDesc,
-                element_price: Number(elementPrice)
-            };
-
-            const response = await fetch("http://localhost:3000/track/elements", {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(element)
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || data.message || "Failed to add element");
-            }
-        }
-        
-
-        setRefresh(prev => prev + 1);
-
-        if (editingElement) {
-            setEditingElement(null);
-        }   
-
-        setElementDesc("");
-        setElementPrice("");
-        descRef.current?.focus();
-        
-        //console.log(data);
-
+    if (editingElement) {
+        setEditingElement(null);
     }
+
+    setElementDesc("");
+    setElementPrice("");
+    descRef.current?.focus();
+}
+
     return (
         <div>
             <form id="element_form" onSubmit={handleSubmit}>

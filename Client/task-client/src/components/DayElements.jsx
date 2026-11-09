@@ -1,55 +1,42 @@
 import { useEffect, useState} from "react";
+import { apiRequest } from "../api/api";
 
 function DayElements({ refresh, setRefresh, setEditingElement  }) {
 
     const [elements, setElements] = useState([]);
 
     useEffect(() => {
+        const controller = new AbortController();
 
-        const token = localStorage.getItem("token");
-
-        fetch("http://localhost:3000/track/elements", {
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        })
-        .then(async res => {
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data.error || "Failed to fetch elements");
-            }
-
-            return data;
+        apiRequest("/track/elements", {
+            authenticated: true,
+            signal: controller.signal
         })
         .then(data => {
             setElements(data.rows || []);
         })
-        .catch((err) => console.error(err.message));
+        .catch(error => {
+            if  (error.name !== "AbortError") {
+                console.error(error.message);
+            }
+        });
+
+        return () => controller.abort();
     }, [refresh]);
 
     async function handleDelete(DeletedElement) {
-        const token = localStorage.getItem("token");
-
-        const response = await fetch("http://localhost:3000/track/elements", {
+        await apiRequest("/track/elements", {
             method: "DELETE",
-            headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({element_id: DeletedElement.element_id})
+            authenticated: true,
+            body: {
+                element_id: DeletedElement.element_id
+            }
         });
-
-        if (!response.ok) {
-            const data = await response.json();
-            throw new Error(data.error || data.message || "Failed to Delete element");
-        }    
 
         setRefresh(prev => prev + 1);
     }
 
     async function handleSave(savedElement) {
-        const token = localStorage.getItem("token");
 
         const price = Number(savedElement.element_price);
 
@@ -67,19 +54,11 @@ function DayElements({ refresh, setRefresh, setEditingElement  }) {
             quick_price: price
         }
 
-        const response = await fetch("http://localhost:3000/track/quicks", {
+        await apiRequest("/track/quicks", {
             method: "POST",
-            headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(addedQuick)
+            authenticated: true,
+            body: addedQuick
         });
-
-        if (!response.ok) {
-            const data = await response.json();
-            throw new Error(data.error || data.message || "Failed to Save Element to Quick");
-        }
 
         setRefresh(prev => prev + 1);
     }

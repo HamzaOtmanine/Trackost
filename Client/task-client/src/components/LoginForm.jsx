@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { apiRequest } from "../api/api";
 
 function LoginForm() {
 
@@ -9,6 +10,7 @@ function LoginForm() {
     const [userPassword, setUserPassword] = useState("");
     const [error, setError] = useState("");
 
+    
     async function handleSubmit(e) {
         e.preventDefault();
 
@@ -19,25 +21,23 @@ function LoginForm() {
             user_password: userPassword
         }
         
-        const response = await fetch("http://localhost:3000/auth/login",
-            {
+        try {
+            const data = await apiRequest("/auth/login", {
                 method: "POST",
-                headers: {
-                "Content-Type": "application/json"
-                },
-                body: JSON.stringify(userData)
+                body: userData
+            });
+
+            if (!data?.token) {
+                throw new Error("The server did not return an authentication token.");
             }
-        );
 
-        const data = await response.json();
+            localStorage.setItem("token", data.token);
+            navigate("/track");
 
-        if (!response.ok) {
-            setError(data);
-            return
+        } catch (error) {
+            setError(error.message || "Login failed.");
         }
 
-        localStorage.setItem("token", data.token);
-        navigate("/track");
     }
 
     return (
